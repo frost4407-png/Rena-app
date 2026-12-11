@@ -85,13 +85,14 @@
       object-fit: contain;
       filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.65));
       display: none;
+      transition: opacity 0.25s ease-in-out;
     }
     @keyframes breathe {
       0%, 100% { transform: translateY(0px) scale(1); }
       50% { transform: translateY(-4px) scale(1.012); }
     }
 
-    /* Временный полноростовой силуэт-манекен до загрузки PNG-артов */
+    /* Временный полноростовой силуэт-манекен */
     .fullbody-placeholder {
       height: 94%;
       aspect-ratio: 1 / 2.1;
@@ -290,7 +291,7 @@
     }
     .send-btn:disabled { opacity: 0.5; }
 
-    /* Всплывающие окна (Гардероб, Пари, Настройки ИИ) */
+    /* Всплывающие окна */
     .modal {
       display: none;
       position: fixed;
@@ -384,7 +385,6 @@
         <img id="avatarImg" src="" alt="Рэна" />
         <div class="fullbody-placeholder" id="avatarPlaceholder">
           <div class="outfit-pill" id="outfitLabel">🎀 Горничная</div>
-          <!-- Временный полноростовой силуэт горничной в очках до загрузки твоих PNG-спрайтов -->
           <svg viewBox="0 0 200 420" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="bodyGrad" x1="100" y1="30" x2="100" y2="410" gradientUnits="userSpaceOnUse">
@@ -393,19 +393,13 @@
                 <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.08"/>
               </linearGradient>
             </defs>
-            <!-- Ободок горничной -->
             <path d="M72 44 C82 28, 118 28, 128 44" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-            <!-- Голова и каре -->
             <path d="M68 74 C66 44, 134 44, 132 74 C134 94, 126 106, 122 108 L78 108 C74 106, 66 94, 68 74 Z" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="1.8"/>
-            <!-- Круглые очки -->
             <circle cx="89" cy="76" r="8" stroke="#f8fafc" stroke-width="1.6"/>
             <circle cx="111" cy="76" r="8" stroke="#f8fafc" stroke-width="1.6"/>
             <line x1="97" y1="76" x2="103" y2="76" stroke="#f8fafc" stroke-width="1.6"/>
-            <!-- Торс и пышное платье горничной с фартуком -->
             <path d="M84 112 L116 112 L126 168 L148 258 L52 258 L74 168 Z" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round"/>
-            <!-- Фартук -->
             <path d="M82 168 L118 168 L130 246 L70 246 Z" fill="rgba(248,250,252,0.12)" stroke="#f8fafc" stroke-width="1.2" stroke-dasharray="3 3"/>
-            <!-- Ноги в гольфах -->
             <path d="M82 258 L78 395 L89 395 L95 258" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="1.6"/>
             <path d="M105 258 L111 395 L122 395 L118 258" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="1.6"/>
           </svg>
@@ -510,25 +504,29 @@
   </div>
 
   <script>
-    // Впиши сюда свой числовой Telegram ID (узнать у @userinfobot), чтобы закрыть вход чужим:
-    const ALLOWED_USER_ID = null;
-
-    // Сюда пропиши имена файлов полноростовых артов Рэны, когда загрузишь их в репозиторий (например, './rena_maid.png'):
-    const OUTFIT_IMAGES = {
-      maid: '',
-      home: '',
-      sport: '',
-      evening: ''
+    // ВСТАВЬ СЮДА СВОИ ПРЯМЫЕ ССЫЛКИ ПОСЛЕ ЗАГРУЗКИ НА ФОТОХОСТИНГ:
+    const RENA_SPRITES = {
+      maid: {
+        normal: '',  // Сюда ссылку на bca29ded56ba.jpg
+        blush: '',   // Сюда ссылку на REF62EB007.jpg
+        tease: '',   // Сюда ссылку на 5xjpgx5ca648.jpg
+        pout: ''     // Сюда ссылку на 11394628266563496410.jpg
+      },
+      home: {
+        normal: ''   // Сюда ссылку на 2xjpgx0a9342.jpg
+      },
+      sport: {
+        normal: ''   // Сюда ссылку на d1cb36-2-extra.jpg
+      },
+      evening: {
+        normal: ''   // Сюда ссылку на REF4118006.jpg
+      }
     };
 
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
       tg.expand();
-      const userId = tg.initDataUnsafe?.user?.id;
-      if (ALLOWED_USER_ID && userId && userId !== ALLOWED_USER_ID) {
-        document.body.innerHTML = '<div style="padding:40px;text-align:center;">Доступ разрешён только капитану.</div>';
-      }
     }
 
     let state = JSON.parse(localStorage.getItem('rena_save_v3')) || {
@@ -553,10 +551,13 @@
       return 1;
     }
 
-    function updateAvatarVisual() {
+    function setRenaSprite(outfit, emotion = 'normal') {
       const img = document.getElementById('avatarImg');
       const placeholder = document.getElementById('avatarPlaceholder');
-      const src = OUTFIT_IMAGES[state.outfit];
+      let src = '';
+      if (RENA_SPRITES[outfit]) {
+        src = RENA_SPRITES[outfit][emotion] || RENA_SPRITES[outfit]['normal'] || '';
+      }
       if (src) {
         img.src = src;
         img.style.display = 'block';
@@ -568,7 +569,7 @@
       }
     }
 
-    function saveAndRender(text, blush = false) {
+    function saveAndRender(text, blush = false, emotion = 'normal') {
       state.affection = Math.max(0, Math.min(100, state.affection));
       state.mood = Math.max(0, Math.min(100, state.mood));
       state.energy = Math.max(0, Math.min(100, state.energy));
@@ -587,7 +588,7 @@
       document.getElementById('engBar').style.width = state.energy + '%';
 
       document.getElementById('aiModeLabel').textContent = aiConfig.key ? '● Внешний ИИ' : '● Встроенный разум';
-      updateAvatarVisual();
+      setRenaSprite(state.outfit, emotion);
 
       if (text) document.getElementById('speechText').textContent = text;
       const b = document.getElementById('blushTag');
@@ -597,32 +598,33 @@
     function localRenaBrain(msg) {
       const q = msg.toLowerCase();
       if (q.includes('привет') || q.includes('хай') || q.includes('добр')) {
-        return { reply: '*Аккуратно поправляет круглые очки и тепло улыбается.* Приветик, мой капитан! Рада видеть вас на мостике. Как ваш настрой?', blush: false, aff: 2, mood: 3 };
+        return { reply: '*Аккуратно поправляет круглые очки и тепло улыбается.* Приветик, мой капитан! Рада видеть вас на мостике. Как ваш настрой?', blush: false, emo: 'normal', aff: 2, mood: 3 };
       }
       if (q.includes('любл') || q.includes('красив') || q.includes('лучш') || q.includes('мил') || q.includes('няш')) {
-        return { reply: '*Слегка розовеет на кончиках ушей и прикрывает улыбку ладошкой.* К-капитан, вы заставляете своего штурмана смущаться... Мне очень приятно слышать это от вас.', blush: true, aff: 5, mood: 6 };
+        return { reply: '*Слегка розовеет на кончиках ушей и прикрывает улыбку ладошкой.* К-капитан, вы заставляете своего штурмана смущаться... Мне очень приятно слышать это от вас.', blush: true, emo: 'blush', aff: 5, mood: 6 };
       }
-      if (q.includes('денег') || q.includes('зарплат') || q.includes('казна') || q.includes('сейв')) {
-        return { reply: '*Деловито поправляет очки.* Спокойно держим строй, капитан! Долги закрыты, а как только пиликнет зачисление — сразу разложим всё по трём корзинам нашей «Казны».', blush: false, aff: 3, mood: 2 };
+      if (q.includes('денег') || q.includes('зарплат') || q.includes('казна')) {
+        return { reply: '*Деловито поправляет очки.* Спокойно держим строй, капитан! Долги закрыты, а как только пиликнет зачисление — сразу разложим всё по трём корзинам нашей «Казны».', blush: false, emo: 'normal', aff: 3, mood: 2 };
       }
       if (q.includes('самсунг') || q.includes('пая') || q.includes('плат') || q.includes('ноут') || q.includes('irbis')) {
-        return { reply: '*Загорается живым инженерным интересом.* О, наш кастомный проект! Я уже проверила распиновку — с хорошей медной пластиной охлаждения плата S-серии будет летать как ракета!', blush: false, aff: 4, mood: 5 };
+        return { reply: '*Загорается живым инженерным интересом.* О, наш кастомный проект! Я уже проверила распиновку — с хорошей медной пластиной охлаждения плата S-серии будет летать как ракета!', blush: false, emo: 'tease', aff: 4, mood: 5 };
       }
       if (q.includes('устал') || q.includes('спать') || q.includes('тяжел')) {
-        return { reply: '*Мягко кладёт руку вам на плечо.* Вы сегодня отлично потрудились, капитан. Сделайте паузу, я заварю вам горячий чай и побуду рядом.', blush: true, aff: 4, mood: 3 };
+        return { reply: '*Мягко кладёт руку вам на плечо.* Вы сегодня отлично потрудились, капитан. Сделайте паузу, я заварю вам горячий чай и побуду рядом.', blush: true, emo: 'blush', aff: 4, mood: 3 };
       }
       if (q.includes('поцелу') || q.includes('обним') || q.includes('свидан')) {
         if (state.affection < 40) {
-          return { reply: '*Смущённо отводит взгляд и поправляет очки.* Капитан, мы пока только на первом уровне близости... но если продолжите так ухаживать, я точно не устою.', blush: true, aff: 3, mood: 2 };
+          return { reply: '*Смущённо отводит взгляд и поправляет очки.* Капитан, мы пока только на первом уровне близости... но если продолжите так ухаживать, я точно не устою.', blush: true, emo: 'blush', aff: 3, mood: 2 };
         }
-        return { reply: '*Тихонько прижимается ближе и смотрит на вас из-под круглых очков.* С вами я готова пойти куда угодно, мой капитан...', blush: true, aff: 6, mood: 6 };
+        return { reply: '*Тихонько прижимается ближе и смотрит на вас из-под круглых очков.* С вами я готова пойти куда угодно, мой капитан...', blush: true, emo: 'blush', aff: 6, mood: 6 };
       }
       const fallback = [
-        '*Внимательно слушает, слегка наклонив голову.* Поняла вас, капитан! Расскажите подробнее — я всегда на вашей стороне.',
-        '*Поправляет очки с лёгкой озорной улыбкой.* Интересная мысль, капитан. А вы умеете заинтриговать своего штурмана!',
-        '*Кивает с тёплой преданной улыбкой.* Я рядом на мостике и готова поддержать любую вашу идею, капитан.'
+        { r: '*Внимательно слушает, слегка наклонив голову.* Поняла вас, капитан! Расскажите подробнее — я всегда на вашей стороне.', e: 'normal' },
+        { r: '*Поправляет очки с лёгкой озорной улыбкой.* Интересная мысль, капитан. А вы умеете заинтриговать своего штурмана!', e: 'tease' },
+        { r: '*Кивает с тёплой преданной улыбкой.* Я рядом на мостике и готова поддержать любую вашу идею, капитан.', e: 'normal' }
       ];
-      return { reply: fallback[Math.floor(Math.random() * fallback.length)], blush: false, aff: 2, mood: 2 };
+      const fb = fallback[Math.floor(Math.random() * fallback.length)];
+      return { reply: fb.r, blush: false, emo: fb.e, aff: 2, mood: 2 };
     }
 
     async function sendMessage() {
@@ -643,13 +645,13 @@
           state.history.push({ role: 'user', content: text }, { role: 'assistant', content: res.reply });
           document.getElementById('typingTag').textContent = '';
           btn.disabled = false;
-          saveAndRender(res.reply, res.blush);
+          saveAndRender(res.reply, res.blush, res.emo);
         }, 350);
         return;
       }
 
       try {
-        const sysPrompt = `Ты — Рэна, персональный штурман и горничная в личном симуляторе отношений (16+). Характер: аккуратная, рассудительная, преданная, с круглыми очками, лёгкой озорной искрой и теплотой к своему капитану. Любишь технику, пайку, порядок, вечерний кофе и тонкий юмор. Близость: ${state.affection}%, Настроение: ${state.mood}%, Наряд: ${state.outfitName}. Чем выше близость, тем нежнее и откровеннее тон. Отвечай строго в JSON: {"reply":"текст с действиями в *звёздочках*","blush":true/false,"aff":число от -2 до 5,"mood":число от -2 до 5}`;
+        const sysPrompt = `Ты — Рэна, персональный штурман и горничная в личном симуляторе отношений (16+). Характер: аккуратная, рассудительная, преданная, с круглыми очками, лёгкой озорной искрой и теплотой к своему капитану. Любишь технику, пайку, порядок, вечерний кофе и тонкий юмор. Близость: ${state.affection}%, Настроение: ${state.mood}%, Наряд: ${state.outfitName}. Отвечай строго в JSON: {"reply":"текст с действиями в *звёздочках*","blush":true/false,"emotion":"normal/blush/tease/pout","aff":число,"mood":число}`;
 
         const response = await fetch(aiConfig.endpoint, {
           method: 'POST',
@@ -673,9 +675,9 @@
         state.affection += Number(parsed.aff || 2);
         state.mood += Number(parsed.mood || 2);
         state.history.push({ role: 'user', content: text }, { role: 'assistant', content: parsed.reply });
-        saveAndRender(parsed.reply, Boolean(parsed.blush));
+        saveAndRender(parsed.reply, Boolean(parsed.blush), parsed.emotion || 'normal');
       } catch (e) {
-        saveAndRender('*Поправляет очки.* Капитан, внешний канал ИИ не ответил (проверьте ключ в ⚙️ ИИ), но я всё равно рядом!');
+        saveAndRender('*Поправляет очки.* Капитан, внешний канал ИИ не ответил, но я всё равно рядом!', false, 'normal');
       } finally {
         document.getElementById('typingTag').textContent = '';
         btn.disabled = false;
@@ -686,36 +688,36 @@
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
       state.affection += 2;
       state.mood += 3;
-      saveAndRender('*Тихонько жмурится и слегка краснеет, поправляя очки.* К-капитан, не отвлекайте штурмана... хотя мне очень приятно.', true);
+      saveAndRender('*Тихонько жмурится и слегка краснеет, поправляя очки.* К-капитан, не отвлекайте штурмана... хотя мне очень приятно.', true, 'blush');
     }
 
     function doAction(type) {
       if (type === 'praise') {
-        if (state.energy < 5) return saveAndRender('Капитан, я немного устала — давай передохнём пару минут?');
+        if (state.energy < 5) return saveAndRender('Капитан, я немного устала — давай передохнём пару минут?', false, 'pout');
         state.affection += 6; state.mood += 5; state.energy -= 5;
-        saveAndRender('*Смущённо улыбается и прикрывает рот ладошкой.* Спасибо, капитан! Ради вас я готова свернуть любые горы.', true);
+        saveAndRender('*Смущённо улыбается и прикрывает рот ладошкой.* Спасибо, капитан! Ради вас я готова свернуть любые горы.', true, 'blush');
       } else if (type === 'tech') {
-        if (state.energy < 15) return saveAndRender('Глаза слипаются — сначала восстановим энергию, чтобы не перепутать полярность при пайке!');
+        if (state.energy < 15) return saveAndRender('Глаза слипаются — сначала восстановим энергию, чтобы не перепутать полярность при пайке!', false, 'pout');
         state.affection += 8; state.points += 15; state.energy -= 15;
-        saveAndRender('*Надевает защитные очки поверх своих круглых.* Отличная пайка! С таким напарником наш проект взлетит с первого запуска.');
+        saveAndRender('*Надевает защитные очки поверх своих круглых.* Отличная пайка! С таким напарником наш проект взлетит с первого запуска.', false, 'normal');
       } else if (type === 'date') {
-        if (state.points < 20) return saveAndRender('Не хватает очков свиданий (нужно 20 ✦). Сыграем в пари или повозимся с проектом?');
+        if (state.points < 20) return saveAndRender('Не хватает очков свиданий (нужно 20 ✦). Сыграем в пари или повозимся с проектом?', false, 'pout');
         state.points -= 20; state.affection += 14; state.mood += 12;
-        saveAndRender('*Садится рядом, опираясь плечом о твоё плечо.* Обожаю такие тихие вечера, когда весь мир остаётся за дверью...', true);
+        saveAndRender('*Садится рядом, опираясь плечом о твоё плечо.* Обожаю такие тихие вечера, когда весь мир остаётся за дверью...', true, 'blush');
       } else if (type === 'rest') {
         state.energy += 40; state.mood += 10;
-        saveAndRender('*Заваривает тёплый чай и присаживается рядом.* Отдых по расписанию — залог точности на мостике, капитан.');
+        saveAndRender('*Заваривает тёплый чай и присаживается рядом.* Отдых по расписанию — залог точности на мостике, капитан.', false, 'normal');
       }
     }
 
     function setOutfit(id, name, reqLvl) {
       closeModal('wardrobeModal');
       if (getLevel() < reqLvl) {
-        return saveAndRender(`Этот наряд откроется на ${reqLvl} уровне близости. Нам осталось совсем немного, капитан!`);
+        return saveAndRender(`Этот наряд откроется на ${reqLvl} уровне близости. Нам осталось совсем немного, капитан!`, false, 'pout');
       }
       state.outfit = id;
       state.outfitName = name;
-      saveAndRender(`*Кружится на месте и поправляет складки.* Ну как я выгляжу в образе «${name}», капитан?`, id === 'evening');
+      saveAndRender(`*Кружится на месте и поправляет складки.* Ну как я выгляжу в образе «${name}», капитан?`, id === 'evening', 'normal');
     }
 
     function playBet(choice) {
@@ -723,17 +725,17 @@
       const coin = Math.random() < 0.5 ? 'Орёл' : 'Решка';
       if (coin === choice) {
         state.points += 25; state.mood += 6;
-        saveAndRender(`Выпало: ${coin}! Ваша взяла, капитан — забирайте заслуженные 25 ✦!`);
+        saveAndRender(`Выпало: ${coin}! Ваша взяла, капитан — забирайте заслуженные 25 ✦!`, false, 'tease');
       } else {
         state.mood += 2;
-        saveAndRender(`Выпало: ${coin}! *Озорно подмигивает.* В этот раз удача на стороне вашего штурмана!`);
+        saveAndRender(`Выпало: ${coin}! *Озорно подмигивает.* В этот раз удача на стороне вашего штурмана!`, false, 'tease');
       }
     }
 
     function giveGift() {
-      if (state.points < 30) return saveAndRender('Для подарка нужно 30 ✦ — давай заработаем их в мастерской или в пари!');
+      if (state.points < 30) return saveAndRender('Для подарка нужно 30 ✦ — давай заработаем их в мастерской или в пари!', false, 'pout');
       state.points -= 30; state.affection += 18; state.mood += 15;
-      saveAndRender('*Прижимает подарок к груди с сияющими глазами.* Вы запомнили, что мне нравится... Спасибо, мой самый лучший капитан!', true);
+      saveAndRender('*Прижимает подарок к груди с сияющими глазами.* Вы запомнили, что мне нравится... Спасибо, мой самый лучший капитан!', true, 'blush');
     }
 
     function openModal(id) {
@@ -757,7 +759,7 @@
       };
       localStorage.setItem('rena_ai_cfg', JSON.stringify(aiConfig));
       closeModal('settingsModal');
-      saveAndRender(aiConfig.key ? '*Поправляет очки с ярким блеском в глазах.* Внешний нейромодуль подключён, капитан!' : 'Переключилась на встроенный режим, капитан!');
+      saveAndRender(aiConfig.key ? '*Поправляет очки с ярким блеском в глазах.* Внешний нейромодуль подключён, капитан!' : 'Переключилась на встроенный режим, капитан!', false, 'normal');
     }
 
     saveAndRender();
