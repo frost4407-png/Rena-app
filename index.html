@@ -7,217 +7,296 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #090d16;
-      --card: #162033;
-      --card-light: #1e293b;
+      --bg: #070b14;
+      --glass: rgba(15, 23, 42, 0.58);
+      --glass-strong: rgba(13, 19, 34, 0.86);
       --accent: #38bdf8;
       --pink: #f472b6;
       --gold: #fbbf24;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --border: rgba(148, 163, 184, 0.2);
+      --border: rgba(148, 163, 184, 0.24);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body {
-      background: radial-gradient(circle at top, #1b2840 0%, #090d16 100%);
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      user-select: none;
+    }
+
+    /* Полноэкранная сцена */
+    .viewport {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      background:
+        radial-gradient(circle at 38% 35%, rgba(56, 189, 248, 0.16) 0%, transparent 55%),
+        radial-gradient(circle at 75% 70%, rgba(244, 114, 182, 0.1) 0%, transparent 50%),
+        linear-gradient(180deg, #0d1628 0%, #090e1a 60%, #050811 100%);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: 10px;
-      user-select: none;
-    }
-
-    /* Шапка */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(22, 32, 51, 0.9);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px 12px;
-      backdrop-filter: blur(8px);
-    }
-    .title-block { display: flex; align-items: center; gap: 8px; }
-    .title-block h1 { font-size: 15px; font-weight: 700; }
-    .badge { font-size: 11px; background: rgba(56, 189, 248, 0.18); color: var(--accent); padding: 2px 8px; border-radius: 99px; }
-    .header-right { display: flex; align-items: center; gap: 8px; }
-    .points { font-weight: 700; color: var(--gold); font-size: 13.5px; }
-    .icon-btn {
-      background: var(--card-light);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    /* Шкалы */
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .stat-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 8px;
-    }
-    .stat-label { font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; }
-    .bar { height: 5px; background: #090d16; border-radius: 99px; overflow: hidden; margin-top: 5px; }
-    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
-
-    /* Сцена с героиней */
-    .stage {
-      position: relative;
-      margin: 8px 0;
-      background: linear-gradient(180deg, rgba(56, 189, 248, 0.08) 0%, rgba(15, 23, 42, 0.92) 100%);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px;
-      text-align: center;
-    }
-    .status-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-      font-size: 11px;
-    }
-    .ai-indicator { color: #4ade80; display: flex; align-items: center; gap: 4px; }
-    .blush { color: var(--pink); opacity: 0; transition: opacity 0.3s; font-weight: 600; }
-    .blush.active { opacity: 1; }
-
-    .avatar-wrap {
-      width: 126px;
-      height: 126px;
-      margin: 0 auto 8px;
-      border-radius: 50%;
-      border: 2px solid var(--accent);
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.25);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle, #273549 0%, #0f172a 100%);
-      animation: breathe 3.8s ease-in-out infinite;
-      cursor: pointer;
       overflow: hidden;
-      position: relative;
     }
-    .avatar-wrap img {
-      width: 100%;
+
+    /* Фоновая сетка мостика */
+    .bridge-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    /* Слой персонажа в полный рост */
+    .character-layer {
+      position: absolute;
+      inset: 72px 0 90px 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-right: 68px; /* Смещение чуть влево под правую панель кнопок */
+      pointer-events: none;
+      z-index: 1;
+    }
+    .character-box {
+      position: relative;
       height: 100%;
-      object-fit: cover;
+      max-height: 560px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: breathe 4s ease-in-out infinite;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .character-box img {
+      height: 100%;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.65));
       display: none;
     }
     @keyframes breathe {
       0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-3px) scale(1.02); }
-    }
-    .avatar-emoji { font-size: 46px; line-height: 1; }
-    .outfit-tag {
-      margin-top: 6px;
-      font-size: 10.5px;
-      color: var(--accent);
-      background: rgba(9, 13, 22, 0.85);
-      padding: 2px 8px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
+      50% { transform: translateY(-4px) scale(1.012); }
     }
 
-    /* Диалоговое окно */
-    .dialogue {
-      background: rgba(9, 13, 22, 0.92);
+    /* Временный полноростовой силуэт-манекен до загрузки PNG-артов */
+    .fullbody-placeholder {
+      height: 94%;
+      aspect-ratio: 1 / 2.1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+    }
+    .fullbody-placeholder svg {
+      height: 100%;
+      width: auto;
+      filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.28));
+    }
+    .outfit-pill {
+      position: absolute;
+      top: 12%;
+      background: rgba(9, 13, 22, 0.72);
       border: 1px solid var(--border);
+      backdrop-filter: blur(6px);
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* Верхний HUD */
+    .top-hud {
+      position: relative;
+      z-index: 10;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 7px 11px;
+      backdrop-filter: blur(10px);
+    }
+    .title-block { display: flex; align-items: center; gap: 7px; }
+    .title-block h1 { font-size: 15px; font-weight: 700; }
+    .badge { font-size: 10.5px; background: rgba(56, 189, 248, 0.2); color: var(--accent); padding: 2px 8px; border-radius: 99px; }
+    .header-right { display: flex; align-items: center; gap: 7px; }
+    .points { font-weight: 700; color: var(--gold); font-size: 13px; }
+    .icon-btn {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .stat-box {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 8px;
+      backdrop-filter: blur(10px);
+    }
+    .stat-label { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+    .bar { height: 4px; background: rgba(9, 13, 22, 0.85); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      padding: 0 4px;
+      font-size: 11px;
+    }
+    .ai-indicator {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      padding: 3px 9px;
+      border-radius: 99px;
+      color: #4ade80;
+    }
+    .blush {
+      background: rgba(244, 114, 182, 0.18);
+      border: 1px solid rgba(244, 114, 182, 0.45);
+      backdrop-filter: blur(8px);
+      padding: 3px 9px;
+      border-radius: 99px;
+      color: var(--pink);
+      opacity: 0;
+      transition: opacity 0.3s;
+      font-weight: 600;
+    }
+    .blush.active { opacity: 1; }
+
+    /* Боковая полупрозрачная панель кнопок справа */
+    .side-actions {
+      position: absolute;
+      right: 10px;
+      top: 122px;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 112px;
+    }
+    .side-btn {
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text);
+      padding: 8px 10px;
       border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s, border-color 0.2s, background 0.2s;
+    }
+    .side-btn:active {
+      transform: scale(0.95);
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--accent);
+    }
+
+    /* Нижний блок: диалог и чат */
+    .bottom-hud {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dialogue {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 14px;
       padding: 10px 12px;
-      text-align: left;
-      min-height: 74px;
-      max-height: 125px;
+      min-height: 76px;
+      max-height: 118px;
       overflow-y: auto;
       user-select: text;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
-    .speaker { font-size: 11.5px; font-weight: 700; color: var(--accent); margin-bottom: 3px; display: flex; justify-content: space-between; }
-    .speech { font-size: 13px; line-height: 1.42; color: #e2e8f0; }
+    .speaker {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .speech { font-size: 13px; line-height: 1.4; color: #f1f5f9; }
 
-    /* Поле живого чата */
     .chat-bar {
       display: flex;
       gap: 6px;
-      margin-top: 8px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 5px;
     }
     .chat-input {
       flex: 1;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 11px;
+      background: transparent;
+      border: none;
+      padding: 7px 9px;
       color: var(--text);
-      font-size: 13px;
+      font-size: 13.5px;
       outline: none;
     }
-    .chat-input:focus { border-color: var(--accent); }
     .send-btn {
       background: var(--accent);
-      color: #090d16;
+      color: #070b14;
       border: none;
       border-radius: 10px;
-      padding: 0 14px;
+      padding: 0 15px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 14px;
       cursor: pointer;
     }
     .send-btn:disabled { opacity: 0.5; }
 
-    /* Вкладки и кнопки действий */
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-    .tab-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 8px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: rgba(56, 189, 248, 0.18);
-      color: var(--accent);
-      border-color: var(--accent);
-    }
-    .panel { display: none; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .panel.active { display: grid; }
-    .action-btn {
-      background: var(--card-light);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 9px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      text-align: left;
-      cursor: pointer;
-    }
-    .action-btn:active { transform: scale(0.98); }
-    .action-btn span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
-
-    /* Модальное окно настроек ИИ */
+    /* Всплывающие окна (Гардероб, Пари, Настройки ИИ) */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(4, 7, 15, 0.76);
+      backdrop-filter: blur(5px);
       z-index: 50;
       align-items: center;
       justify-content: center;
@@ -225,15 +304,27 @@
     }
     .modal.open { display: flex; }
     .modal-card {
-      background: var(--card);
+      background: #131c2e;
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
       width: 100%;
-      max-width: 380px;
+      max-width: 360px;
     }
     .modal-card h2 { font-size: 15px; margin-bottom: 8px; color: var(--accent); }
     .modal-card p { font-size: 12px; color: var(--muted); line-height: 1.4; margin-bottom: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .choice-btn {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .choice-btn span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; }
     .field-label { font-size: 11.5px; color: var(--text); margin-bottom: 4px; display: block; }
     .modal-input {
       width: 100%;
@@ -250,53 +341,97 @@
 </head>
 <body>
 
-  <div>
-    <div class="header">
-      <div class="title-block">
-        <h1>Рэна</h1>
-        <span class="badge" id="lvlBadge">Ур. 1 • Штурман</span>
-      </div>
-      <div class="header-right">
-        <div class="points">✦ <span id="ptsVal">50</span></div>
-        <button class="icon-btn" onclick="toggleSettings()">⚙️ ИИ</button>
-      </div>
-    </div>
+  <div class="viewport">
+    <div class="bridge-grid"></div>
 
-    <div class="stats">
-      <div class="stat-box">
-        <div class="stat-label"><span>Близость</span><span id="affVal">20%</span></div>
-        <div class="bar"><div class="bar-fill" id="affBar" style="width:20%; background:#f472b6;"></div></div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label"><span>Настроение</span><span id="moodVal">80%</span></div>
-        <div class="bar"><div class="bar-fill" id="moodBar" style="width:80%; background:#38bdf8;"></div></div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label"><span>Энергия</span><span id="engVal">100%</span></div>
-        <div class="bar"><div class="bar-fill" id="engBar" style="width:100%; background:#4ade80;"></div></div>
-      </div>
-    </div>
-
-    <div class="stage">
-      <div class="status-row">
-        <span class="ai-indicator" id="aiModeLabel">● Встроенный разум</span>
-        <span class="blush" id="blushTag">♥ Смущена</span>
-      </div>
-
-      <div class="avatar-wrap" onclick="patHead()">
-        <img id="avatarImg" src="" alt="Рэна" />
-        <div id="avatarPlaceholder">
-          <div class="avatar-emoji" id="avatarEmoji">👓🎀</div>
-          <div class="outfit-tag" id="outfitLabel">Горничная</div>
+    <!-- Верхний HUD -->
+    <div class="top-hud">
+      <div class="header">
+        <div class="title-block">
+          <h1>Рэна</h1>
+          <span class="badge" id="lvlBadge">Ур. 1 • Штурман</span>
+        </div>
+        <div class="header-right">
+          <div class="points">✦ <span id="ptsVal">50</span></div>
+          <button class="icon-btn" onclick="openModal('settingsModal')">⚙️ ИИ</button>
         </div>
       </div>
 
-      <div class="dialogue" id="dialogueBox">
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label"><span>Близость</span><span id="affVal">20%</span></div>
+          <div class="bar"><div class="bar-fill" id="affBar" style="width:20%; background:#f472b6;"></div></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label"><span>Настроение</span><span id="moodVal">80%</span></div>
+          <div class="bar"><div class="bar-fill" id="moodBar" style="width:80%; background:#38bdf8;"></div></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label"><span>Энергия</span><span id="engVal">100%</span></div>
+          <div class="bar"><div class="bar-fill" id="engBar" style="width:100%; background:#4ade80;"></div></div>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <span class="ai-indicator" id="aiModeLabel">● Встроенный разум</span>
+        <span class="blush" id="blushTag">♥ Смущена</span>
+      </div>
+    </div>
+
+    <!-- Персонаж в полный рост по центру -->
+    <div class="character-layer">
+      <div class="character-box" onclick="patHead()">
+        <img id="avatarImg" src="" alt="Рэна" />
+        <div class="fullbody-placeholder" id="avatarPlaceholder">
+          <div class="outfit-pill" id="outfitLabel">🎀 Горничная</div>
+          <!-- Временный полноростовой силуэт горничной в очках до загрузки твоих PNG-спрайтов -->
+          <svg viewBox="0 0 200 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bodyGrad" x1="100" y1="30" x2="100" y2="410" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+                <stop offset="55%" stop-color="#f472b6" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.08"/>
+              </linearGradient>
+            </defs>
+            <!-- Ободок горничной -->
+            <path d="M72 44 C82 28, 118 28, 128 44" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <!-- Голова и каре -->
+            <path d="M68 74 C66 44, 134 44, 132 74 C134 94, 126 106, 122 108 L78 108 C74 106, 66 94, 68 74 Z" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="1.8"/>
+            <!-- Круглые очки -->
+            <circle cx="89" cy="76" r="8" stroke="#f8fafc" stroke-width="1.6"/>
+            <circle cx="111" cy="76" r="8" stroke="#f8fafc" stroke-width="1.6"/>
+            <line x1="97" y1="76" x2="103" y2="76" stroke="#f8fafc" stroke-width="1.6"/>
+            <!-- Торс и пышное платье горничной с фартуком -->
+            <path d="M84 112 L116 112 L126 168 L148 258 L52 258 L74 168 Z" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round"/>
+            <!-- Фартук -->
+            <path d="M82 168 L118 168 L130 246 L70 246 Z" fill="rgba(248,250,252,0.12)" stroke="#f8fafc" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <!-- Ноги в гольфах -->
+            <path d="M82 258 L78 395 L89 395 L95 258" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="1.6"/>
+            <path d="M105 258 L111 395 L122 395 L118 258" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="1.6"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Полупрозрачные кнопки действий справа -->
+    <div class="side-actions">
+      <button class="side-btn" onclick="doAction('praise')">💙 Хвалить</button>
+      <button class="side-btn" onclick="doAction('tech')">🔧 Железо</button>
+      <button class="side-btn" onclick="doAction('date')">☕ Кофе</button>
+      <button class="side-btn" onclick="doAction('rest')">🌙 Отдых</button>
+      <button class="side-btn" onclick="openModal('wardrobeModal')">👗 Наряды</button>
+      <button class="side-btn" onclick="openModal('betModal')">🎲 Пари</button>
+      <button class="side-btn" onclick="giveGift()">🎁 Подарок</button>
+    </div>
+
+    <!-- Нижний блок: окно речи и чат -->
+    <div class="bottom-hud">
+      <div class="dialogue">
         <div class="speaker">
           <span>Рэна</span>
           <span id="typingTag" style="color: var(--muted); font-weight: 400;"></span>
         </div>
-        <div class="speech" id="speechText">*Аккуратно поправляет круглые очки и приветливо кланяется.* С возвращением на мостик, мой капитан! Можем поболтать в чате ниже или заняться делами.</div>
+        <div class="speech" id="speechText">*Аккуратно поправляет круглые очки и приветливо кланяется.* С возвращением на мостик, мой капитан! Чем займёмся сегодня?</div>
       </div>
 
       <div class="chat-bar">
@@ -306,94 +441,79 @@
     </div>
   </div>
 
-  <div>
-    <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('talk', this)">💬 Действия</button>
-      <button class="tab-btn" onclick="switchTab('wardrobe', this)">👗 Гардероб</button>
-      <button class="tab-btn" onclick="switchTab('game', this)">🎲 Пари</button>
-    </div>
-
-    <div class="panel active" id="tab-talk">
-      <button class="action-btn" onclick="doAction('praise')">
-        💙 Похвалить Рэну
-        <span>+6 близость • -5 энергия</span>
-      </button>
-      <button class="action-btn" onclick="doAction('tech')">
-        🔧 Повозиться с железом
-        <span>+8 близость • +15 ✦</span>
-      </button>
-      <button class="action-btn" onclick="doAction('date')">
-        ☕ Вечерний кофе вдвоём
-        <span>+14 близость • -20 ✦</span>
-      </button>
-      <button class="action-btn" onclick="doAction('rest')">
-        🌙 Отдохнуть на диване
-        <span>+40 энергия • +10 настроение</span>
-      </button>
-    </div>
-
-    <div class="panel" id="tab-wardrobe">
-      <button class="action-btn" onclick="setOutfit('maid', 'Горничная', '👓🎀', 1)">
-        🎀 Классика горничной
-        <span>Базовый строгий образ</span>
-      </button>
-      <button class="action-btn" onclick="setOutfit('home', 'Уютный свитер', '🧶☕', 1)">
-        🧶 Домашний свитер
-        <span>Тёплый вечерний режим</span>
-      </button>
-      <button class="action-btn" onclick="setOutfit('sport', 'Спорт-комплект', '🎧⚡', 2)">
-        ⚡ Спортивный стиль
-        <span>Нужен 2 ур. близости</span>
-      </button>
-      <button class="action-btn" onclick="setOutfit('evening', 'Вечернее платье', '✨🥂', 3)">
-        🥂 Вечерний наряд (16+)
-        <span>Нужен 3 ур. близости</span>
-      </button>
-    </div>
-
-    <div class="panel" id="tab-game">
-      <button class="action-btn" onclick="playBet('Орёл')">
-        🪙 Ставка: Орёл
-        <span>Победа: +25 ✦</span>
-      </button>
-      <button class="action-btn" onclick="playBet('Решка')">
-        🪙 Ставка: Решка
-        <span>Победа: +25 ✦</span>
-      </button>
-      <button class="action-btn" onclick="giveGift()" style="grid-column: span 2;">
-        🎁 Подарить редкую плату / десерт (30 ✦)
-        <span>+18 близость и особая реакция</span>
-      </button>
+  <!-- Модальное окно: Гардероб -->
+  <div class="modal" id="wardrobeModal" onclick="if(event.target===this) closeModal('wardrobeModal')">
+    <div class="modal-card">
+      <h2>👗 Гардероб Рэны</h2>
+      <p>Выбери образ. Наряды открываются по мере роста вашей близости.</p>
+      <div class="grid-2">
+        <button class="choice-btn" onclick="setOutfit('maid', '🎀 Горничная', 1)">
+          🎀 Горничная
+          <span>Базовый образ</span>
+        </button>
+        <button class="choice-btn" onclick="setOutfit('home', '🧶 Уютный свитер', 1)">
+          🧶 Домашний свитер
+          <span>Вечерний режим</span>
+        </button>
+        <button class="choice-btn" onclick="setOutfit('sport', '⚡ Спорт-форма', 2)">
+          ⚡ Спорт-стиль
+          <span>Нужен 2 ур. близости</span>
+        </button>
+        <button class="choice-btn" onclick="setOutfit('evening', '🥂 Вечернее платье', 3)">
+          🥂 Вечерний наряд (16+)
+          <span>Нужен 3 ур. близости</span>
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="closeModal('wardrobeModal')">Закрыть</button>
+      </div>
     </div>
   </div>
 
-  <!-- Окно подключения внешнего ИИ (Groq / OpenRouter / Worker) -->
-  <div class="modal" id="settingsModal">
+  <!-- Модальное окно: Пари -->
+  <div class="modal" id="betModal" onclick="if(event.target===this) closeModal('betModal')">
+    <div class="modal-card">
+      <h2>🎲 Пари на очки свиданий</h2>
+      <p>Угадай сторону монеты — за победу Рэна начислит +25 ✦!</p>
+      <div class="grid-2">
+        <button class="choice-btn" onclick="playBet('Орёл')">
+          🪙 Ставка: Орёл
+          <span>Награда: +25 ✦</span>
+        </button>
+        <button class="choice-btn" onclick="playBet('Решка')">
+          🪙 Ставка: Решка
+          <span>Награда: +25 ✦</span>
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="closeModal('betModal')">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Настройки ИИ -->
+  <div class="modal" id="settingsModal" onclick="if(event.target===this) closeModal('settingsModal')">
     <div class="modal-card">
       <h2>⚙️ Настройка ИИ-мозга Рэны</h2>
-      <p>По умолчанию работает встроенный умный режим. Чтобы подключить большую нейросеть (бесплатный ключ на console.groq.com или openrouter.ai), вставь ключ ниже — он сохранится только в твоём браузере.</p>
-      
-      <label class="field-label">API Endpoint (по умолчанию Groq):</label>
+      <p>Вставь бесплатный API-ключ (Groq / OpenRouter), чтобы переключить Рэну на большую нейросеть, или оставь поле пустым для встроенного режима.</p>
+      <label class="field-label">API Endpoint:</label>
       <input type="text" class="modal-input" id="apiEndpoint" value="https://api.groq.com/openai/v1/chat/completions" />
-
       <label class="field-label">Модель:</label>
       <input type="text" class="modal-input" id="apiModel" value="llama-3.3-70b-versatile" />
-
-      <label class="field-label">Твой API-ключ (gsk_... или sk-or-...):</label>
-      <input type="password" class="modal-input" id="apiKey" placeholder="Оставь пустым для встроенного режима" />
-
+      <label class="field-label">API-ключ:</label>
+      <input type="password" class="modal-input" id="apiKey" placeholder="gsk_... или sk-or-..." />
       <div class="modal-actions">
-        <button class="icon-btn" onclick="toggleSettings()">Закрыть</button>
+        <button class="icon-btn" onclick="closeModal('settingsModal')">Закрыть</button>
         <button class="send-btn" style="padding: 6px 12px;" onclick="saveSettings()">Сохранить</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Впиши свой числовой Telegram ID (узнать у @userinfobot), чтобы закрыть доступ для всех чужих:
+    // Впиши сюда свой числовой Telegram ID (узнать у @userinfobot), чтобы закрыть вход чужим:
     const ALLOWED_USER_ID = null;
 
-    // Сюда позже подставишь ссылки на арты Рэны (например, './rena_maid.png'), когда сгенерируем:
+    // Сюда пропиши имена файлов полноростовых артов Рэны, когда загрузишь их в репозиторий (например, './rena_maid.png'):
     const OUTFIT_IMAGES = {
       maid: '',
       home: '',
@@ -411,13 +531,13 @@
       }
     }
 
-    let state = JSON.parse(localStorage.getItem('rena_save_v2')) || {
+    let state = JSON.parse(localStorage.getItem('rena_save_v3')) || {
       affection: 20,
       mood: 80,
       energy: 100,
       points: 50,
       outfit: 'maid',
-      outfitName: 'Горничная',
+      outfitName: '🎀 Горничная',
       history: []
     };
 
@@ -443,7 +563,8 @@
         placeholder.style.display = 'none';
       } else {
         img.style.display = 'none';
-        placeholder.style.display = 'block';
+        placeholder.style.display = 'flex';
+        document.getElementById('outfitLabel').textContent = state.outfitName;
       }
     }
 
@@ -451,7 +572,7 @@
       state.affection = Math.max(0, Math.min(100, state.affection));
       state.mood = Math.max(0, Math.min(100, state.mood));
       state.energy = Math.max(0, Math.min(100, state.energy));
-      localStorage.setItem('rena_save_v2', JSON.stringify(state));
+      localStorage.setItem('rena_save_v3', JSON.stringify(state));
 
       const lvl = getLevel();
       const titles = { 1: 'Штурман', 2: 'Напарница', 3: 'Близкий человек' };
@@ -465,7 +586,7 @@
       document.getElementById('moodBar').style.width = state.mood + '%';
       document.getElementById('engBar').style.width = state.energy + '%';
 
-      document.getElementById('aiModeLabel').textContent = aiConfig.key ? '● Внешний ИИ активен' : '● Встроенный разум';
+      document.getElementById('aiModeLabel').textContent = aiConfig.key ? '● Внешний ИИ' : '● Встроенный разум';
       updateAvatarVisual();
 
       if (text) document.getElementById('speechText').textContent = text;
@@ -473,7 +594,6 @@
       if (blush) b.classList.add('active'); else b.classList.remove('active');
     }
 
-    // Умный офлайн-мозг Рэны (работает сразу без API-ключа)
     function localRenaBrain(msg) {
       const q = msg.toLowerCase();
       if (q.includes('привет') || q.includes('хай') || q.includes('добр')) {
@@ -528,7 +648,6 @@
         return;
       }
 
-      // Запрос к подключённому внешнему ИИ
       try {
         const sysPrompt = `Ты — Рэна, персональный штурман и горничная в личном симуляторе отношений (16+). Характер: аккуратная, рассудительная, преданная, с круглыми очками, лёгкой озорной искрой и теплотой к своему капитану. Любишь технику, пайку, порядок, вечерний кофе и тонкий юмор. Близость: ${state.affection}%, Настроение: ${state.mood}%, Наряд: ${state.outfitName}. Чем выше близость, тем нежнее и откровеннее тон. Отвечай строго в JSON: {"reply":"текст с действиями в *звёздочках*","blush":true/false,"aff":число от -2 до 5,"mood":число от -2 до 5}`;
 
@@ -589,18 +708,18 @@
       }
     }
 
-    function setOutfit(id, name, emoji, reqLvl) {
+    function setOutfit(id, name, reqLvl) {
+      closeModal('wardrobeModal');
       if (getLevel() < reqLvl) {
         return saveAndRender(`Этот наряд откроется на ${reqLvl} уровне близости. Нам осталось совсем немного, капитан!`);
       }
       state.outfit = id;
       state.outfitName = name;
-      document.getElementById('outfitLabel').textContent = name;
-      document.getElementById('avatarEmoji').textContent = emoji;
       saveAndRender(`*Кружится на месте и поправляет складки.* Ну как я выгляжу в образе «${name}», капитан?`, id === 'evening');
     }
 
     function playBet(choice) {
+      closeModal('betModal');
       const coin = Math.random() < 0.5 ? 'Орёл' : 'Решка';
       if (coin === choice) {
         state.points += 25; state.mood += 6;
@@ -617,21 +736,17 @@
       saveAndRender('*Прижимает подарок к груди с сияющими глазами.* Вы запомнили, что мне нравится... Спасибо, мой самый лучший капитан!', true);
     }
 
-    function switchTab(name, btn) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('tab-' + name).classList.add('active');
-    }
-
-    function toggleSettings() {
-      const modal = document.getElementById('settingsModal');
-      modal.classList.toggle('open');
-      if (modal.classList.contains('open')) {
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('open');
+      if (id === 'settingsModal') {
         document.getElementById('apiEndpoint').value = aiConfig.endpoint;
         document.getElementById('apiModel').value = aiConfig.model;
         document.getElementById('apiKey').value = aiConfig.key;
       }
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
     }
 
     function saveSettings() {
@@ -641,8 +756,8 @@
         key: document.getElementById('apiKey').value.trim()
       };
       localStorage.setItem('rena_ai_cfg', JSON.stringify(aiConfig));
-      toggleSettings();
-      saveAndRender(aiConfig.key ? '*Поправляет очки с ярким блеском в глазах.* Внешний нейромодуль подключён, капитан! Теперь можем говорить о чём угодно.' : 'Переключилась на встроенный режим, капитан!');
+      closeModal('settingsModal');
+      saveAndRender(aiConfig.key ? '*Поправляет очки с ярким блеском в глазах.* Внешний нейромодуль подключён, капитан!' : 'Переключилась на встроенный режим, капитан!');
     }
 
     saveAndRender();
